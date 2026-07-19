@@ -1,0 +1,30 @@
+{
+  "name": "img2gif",
+  "version": "1.0.0",
+  "description": "GIF / WebP / APNG animation creator from image sequences",
+  "dependencies": [
+    {
+      "name": "qtbase",
+      "default-features": false,
+      "features": [
+        "widgets",
+        "gui",
+        "network",
+        "png",
+        "jpeg",
+        "freetype",
+        "harfbuzz",
+        "zstd"
+      ]
+    },
+    {
+      "name": "libwebp",
+      "features": [
+        "anim",
+        "mux"
+      ]
+    },
+    "libpng"
+  ],
+  "builtin-baseline": "301856f5f2824f788a3ffa6332293861cccd23b4"
+}

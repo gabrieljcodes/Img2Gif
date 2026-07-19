@@ -1,0 +1,114 @@
+#pragma once
+
+#include "Easing.h"
+#include "Image.h"
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+
+namespace Img2Gif {
+
+/// Supported output animation formats.
+enum class OutputFormat {
+    GIF,
+    WebP,
+    APNG,
+};
+
+/// Transition effect applied between consecutive images.
+enum class TransitionType {
+    None,
+    FadeIn,
+    FadeOut,
+    Crossfade,
+    ZoomIn,        // Ken Burns: zoom in
+    ZoomOut,       // Ken Burns: zoom out
+    PanLeft,
+    PanRight,
+    PanUp,
+    PanDown,
+    Rotation,
+};
+
+/// Central data model that holds all project state.
+/// Emits signals when data changes so the UI can react.
+class ProjectModel : public QObject {
+    Q_OBJECT
+
+public:
+    explicit ProjectModel(QObject* parent = nullptr);
+
+    // ── Image list ─────────────────────────────────────────────────────
+
+    /// Load all supported images from a directory.  Sorts by filename.
+    void loadFolder(const QString& folderPath);
+
+    /// Add individual files to the project.
+    void addFiles(const QStringList& filePaths);
+
+    /// Clear all images from the project.
+    void clearAll();
+
+    /// Check if a file is a supported image type.
+    static bool isSupportedImage(const QString& path);
+
+    /// The ordered list of absolute file paths.
+    const QStringList& imagePaths() const { return m_imagePaths; }
+
+    /// Move an image from index `from` to index `to`.
+    void moveImage(int from, int to);
+
+    /// Remove the image at the given index.
+    void removeImage(int index);
+
+    // ── Animation settings ─────────────────────────────────────────────
+
+    int   fps()                const { return m_fps; }
+    float durationPerImage()   const { return m_durationPerImage; }
+    float transitionDuration() const { return m_transitionDuration; }
+    int   outputWidth()        const { return m_outputWidth; }
+    int   outputHeight()       const { return m_outputHeight; }
+    bool  lockAspectRatio()    const { return m_lockAspectRatio; }
+    OutputFormat  outputFormat()     const { return m_outputFormat; }
+    TransitionType transitionType()  const { return m_transitionType; }
+    EasingType     easingType()      const { return m_easingType; }
+    bool  loop()               const { return m_loop; }
+    int   gifQuality()         const { return m_gifQuality; }
+    ImageScaleMode scaleMode() const { return m_scaleMode; }
+
+    void setFps(int v);
+    void setDurationPerImage(float v);
+    void setTransitionDuration(float v);
+    void setOutputWidth(int v);
+    void setOutputHeight(int v);
+    void setLockAspectRatio(bool v);
+    void setOutputFormat(OutputFormat v);
+    void setTransitionType(TransitionType v);
+    void setEasingType(EasingType v);
+    void setLoop(bool v);
+    void setGifQuality(int v);
+    void setScaleMode(ImageScaleMode v);
+
+signals:
+    void imagesChanged();
+    void settingsChanged();
+
+private:
+    QStringList    m_imagePaths;
+
+    int            m_fps                = 15;
+    float          m_durationPerImage   = 2.0f;   // seconds
+    float          m_transitionDuration = 0.5f;   // seconds
+    int            m_outputWidth        = 640;
+    int            m_outputHeight       = 480;
+    bool           m_lockAspectRatio    = true;
+    OutputFormat   m_outputFormat       = OutputFormat::GIF;
+    TransitionType m_transitionType     = TransitionType::Crossfade;
+    EasingType     m_easingType         = EasingType::EaseInOut;
+    bool           m_loop              = true;
+    int            m_gifQuality        = 80;       // 0–100
+    ImageScaleMode m_scaleMode         = ImageScaleMode::Stretch;
+};
+
+} // namespace Img2Gif
