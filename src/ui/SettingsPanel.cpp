@@ -137,8 +137,9 @@ void SettingsPanel::setupUI() {
         m_widthSpinBox->setSuffix(" px");
         row->addWidget(m_widthSpinBox);
 
-        auto* swapBtn = new QPushButton("⇄");
-        swapBtn->setFixedWidth(24);
+        auto* swapBtn = new QPushButton(QString::fromUtf8("\xE2\x87\x84"));
+        swapBtn->setFixedWidth(28);
+        swapBtn->setStyleSheet("padding: 0; font-size: 18px; font-weight: bold;");
         swapBtn->setToolTip("Swap Width and Height");
         connect(swapBtn, &QPushButton::clicked, this, [this]() {
             int w = m_widthSpinBox->value();

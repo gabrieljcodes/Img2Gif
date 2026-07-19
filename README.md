@@ -8,13 +8,15 @@ A modern C++ desktop application that creates **GIF**, **Animated WebP**, and **
 
 ## Features
 
-- **Folder Import** — Automatically load and sort all images from a folder
+- **Media Import** — Add images, GIFs, and MP4/AVI videos into the timeline natively (no FFmpeg needed)
+- **Folder Import** — Automatically load and sort all files from a folder
 - **Real-time Preview** — See your animation exactly as it will be exported
 - **Rich Effects** — Crossfade, Fade In/Out, Zoom (Ken Burns), Pan, Rotation, Opacity
 - **Easing Functions** — Linear, Ease In/Out, Cubic In/Out
-- **High-Quality GIF** — Per-frame color quantization via libimagequant + Floyd-Steinberg dithering
-- **Lossless WebP** — Animated WebP via libwebp
+- **High-Quality GIF** — Stunning quality via `gifski` (Rust) with advanced cross-frame quantization
+- **Lossless WebP** — Animated WebP via `libwebp` with configurable quality
 - **APNG** — Custom encoder with backward-compatible PNG output
+- **Configuration Profiles** — Save and import your settings (.ini)
 - **Dark Theme** — Modern, clean UI with dark color palette
 
 ## Technology Stack
@@ -23,9 +25,10 @@ A modern C++ desktop application that creates **GIF**, **Animated WebP**, and **
 |------------------|--------------------|----------------------------------|
 | UI Framework     | Qt 6 (Widgets)     | Cross-platform desktop UI        |
 | Image Loading    | stb_image          | Zero-dependency image loader     |
+| Video Decoding   | MSMF (Media Found.)| Native Windows video decoding    |
+| GIF Extraction   | stb_image          | Native GIF frame decoding        |
 | Image Resizing   | stb_image_resize2  | High-quality resize/resampling   |
-| GIF Quantization | libimagequant      | Best-in-class color quantization |
-| GIF Encoding     | cgif               | Lightweight GIF encoder          |
+| GIF Encoding     | gifski (Rust)      | Best-in-class GIF encoder        |
 | WebP Encoding    | libwebp            | Google's WebP encoder            |
 | APNG Encoding    | Custom (libpng)    | Raw APNG chunk writer            |
 
@@ -35,13 +38,14 @@ A modern C++ desktop application that creates **GIF**, **Animated WebP**, and **
 
 - **CMake** ≥ 3.20
 - **C++17** compatible compiler (MSVC 2019+, GCC 9+, Clang 10+)
+- **Rust Toolchain** (required for compiling `gifski` via Corrosion)
 - **vcpkg** (for dependency management)
 
 ### Install Dependencies
 
 ```bash
 # Set VCPKG_ROOT environment variable to your vcpkg installation
-vcpkg install qtbase libwebp[anim,mux] libpng libimagequant
+vcpkg install qtbase libwebp[anim,mux] libpng
 ```
 
 ### Build
@@ -73,14 +77,15 @@ The **AnimationRenderer** is the single rendering engine used by both the real-t
 
 ## Usage
 
-1. **File → Open Folder** (Ctrl+O) — Select a folder containing images
+1. **File → Open Folder** (Ctrl+O) or **Open File(s)** (Ctrl+Shift+O) — Select images/videos
 2. Configure animation settings in the right panel:
    - FPS, duration per image, transition effect and duration
-   - Output resolution and format
-   - GIF quality (0–100, visible only for GIF format)
-3. Preview the animation with the play/pause controls
-4. Click **Export Animation** or **File → Export** (Ctrl+E)
+   - Output resolution (use `⇄` to swap width/height) and scale mode
+   - Output format (GIF, WebP, APNG) and quality slider
+3. Save or load your configuration via **File → Export Config** and **Import Config**
+4. Preview the animation with the play/pause controls
+5. Click **Export Animation** or **File → Export** (Ctrl+E)
 
 ## License
 
-MIT
+GPLv3
