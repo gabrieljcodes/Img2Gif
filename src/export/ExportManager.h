@@ -35,7 +35,8 @@ signals:
     void exportFinished(bool success, const QString& errorMessage);
 
 private:
-    void doExport(ProjectModel* model, const QString& outputPath);
+    void doEncode(std::vector<Image> frames, ExportSettings settings,
+                  OutputFormat format, const QString& outputPath);
 
     QThread* m_workerThread = nullptr;
     bool     m_running      = false;

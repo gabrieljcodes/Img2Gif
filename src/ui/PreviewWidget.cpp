@@ -76,8 +76,7 @@ void PreviewWidget::rebuild() {
 
     // Render frame 0 for initial display
     if (total > 0) {
-        Image frame = m_renderer->renderFrame(0);
-        m_currentQImage = frame.toQImage().copy(); // deep copy
+        m_currentQImage = m_renderer->renderFrameQImage(m_currentFrame);
     } else {
         m_currentQImage = QImage();
     }
@@ -113,8 +112,7 @@ void PreviewWidget::seekToFrame(int frame) {
     m_currentFrame = frame % total;
     if (m_currentFrame < 0) m_currentFrame += total;
 
-    Image rendered = m_renderer->renderFrame(m_currentFrame);
-    m_currentQImage = rendered.toQImage().copy();
+    m_currentQImage = m_renderer->renderFrameQImage(m_currentFrame);
 
     m_scrubber->blockSignals(true);
     m_scrubber->setValue(m_currentFrame);
@@ -130,8 +128,7 @@ void PreviewWidget::tick() {
 
     m_currentFrame = (m_currentFrame + 1) % total;
 
-    Image rendered = m_renderer->renderFrame(m_currentFrame);
-    m_currentQImage = rendered.toQImage().copy();
+    m_currentQImage = m_renderer->renderFrameQImage(m_currentFrame);
 
     m_scrubber->blockSignals(true);
     m_scrubber->setValue(m_currentFrame);

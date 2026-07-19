@@ -14,7 +14,8 @@
         "jpeg",
         "freetype",
         "harfbuzz",
-        "zstd"
+        "zstd",
+        "opengl"
       ]
     },
     {

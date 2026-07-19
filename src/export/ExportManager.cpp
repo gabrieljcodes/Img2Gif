@@ -22,9 +22,34 @@ void ExportManager::startExport(ProjectModel* model, const QString& outputPath) 
     m_running   = true;
     m_cancelled = false;
 
-    // Run export on a background thread
-    m_workerThread = QThread::create([this, model, outputPath]() {
-        doExport(model, outputPath);
+    // ── Phase 1: Render all RGBA frames on the MAIN thread (GPU accelerated) ─
+    AnimationRenderer renderer(model);
+    connect(&renderer, &AnimationRenderer::renderProgress,
+            this,      &ExportManager::renderProgress,
+            Qt::DirectConnection);
+
+    renderer.rebuild();
+    std::vector<Image> frames = renderer.renderAllFrames();
+
+    if (m_cancelled || frames.empty()) {
+        m_running = false;
+        emit exportFinished(false, m_cancelled ? "Export cancelled." : "No frames rendered.");
+        return;
+    }
+
+    // ── Capture settings before going to background thread ───────────────
+    ExportSettings settings;
+    settings.fps        = model->fps();
+    settings.width      = model->outputWidth();
+    settings.height     = model->outputHeight();
+    settings.loop       = model->loop();
+    settings.gifQuality = model->gifQuality();
+
+    OutputFormat format = model->outputFormat();
+
+    // ── Phase 2: Encode on a background thread (CPU-bound, no GPU needed) ─
+    m_workerThread = QThread::create([this, frames = std::move(frames), settings, format, outputPath]() mutable {
+        doEncode(std::move(frames), settings, format, outputPath);
     });
     m_workerThread->start();
 }
@@ -40,32 +65,10 @@ void ExportManager::cancel() {
     m_running = false;
 }
 
-void ExportManager::doExport(ProjectModel* model, const QString& outputPath) {
-    // ── Phase 1: Render all RGBA frames ──────────────────────────────────
-    AnimationRenderer renderer(model);
-    connect(&renderer, &AnimationRenderer::renderProgress,
-            this,      &ExportManager::renderProgress,
-            Qt::QueuedConnection);
-
-    renderer.rebuild();
-    std::vector<Image> frames = renderer.renderAllFrames();
-
-    if (m_cancelled || frames.empty()) {
-        m_running = false;
-        emit exportFinished(false, m_cancelled ? "Export cancelled." : "No frames rendered.");
-        return;
-    }
-
-    // ── Phase 2: Encode ──────────────────────────────────────────────────
-    ExportSettings settings;
-    settings.fps        = model->fps();
-    settings.width      = model->outputWidth();
-    settings.height     = model->outputHeight();
-    settings.loop       = model->loop();
-    settings.gifQuality = model->gifQuality();
-
+void ExportManager::doEncode(std::vector<Image> frames, ExportSettings settings,
+                             OutputFormat format, const QString& outputPath) {
     std::unique_ptr<Exporter> exporter;
-    switch (model->outputFormat()) {
+    switch (format) {
     case OutputFormat::GIF:
         exporter = std::make_unique<GifExporter>();
         break;
