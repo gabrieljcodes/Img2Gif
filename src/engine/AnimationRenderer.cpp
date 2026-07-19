@@ -167,7 +167,6 @@ void AnimationRenderer::rebuild() {
     }
     
     m_cache.clear();
-    m_cache.resize(m_model->imagePaths().size());
     
     if (m_hardwareAccelerated) {
         QOpenGLFramebufferObjectFormat fboFormat;
@@ -181,32 +180,28 @@ void AnimationRenderer::rebuild() {
     m_timeline.rebuild(*m_model);
 }
 
-void AnimationRenderer::ensureCached(int index) {
-    const auto& paths = m_model->imagePaths();
-    if (index < 0 || index >= paths.size()) return;
+void AnimationRenderer::ensureCached(const QString& path) {
+    if (path.isEmpty()) return;
 
-    if (m_cache.size() <= static_cast<size_t>(index)) {
-        m_cache.resize(index + 1);
-    }
-
-    if (!m_cache[index]) {
-        m_cache[index] = std::make_unique<CacheEntry>();
-        Image raw = Image::fromFile(paths[index]);
+    if (!m_cache.contains(path)) {
+        auto entry = std::make_shared<CacheEntry>();
+        Image raw = Image::fromFile(path);
         if (!raw.isNull()) {
-            m_cache[index]->cpuImage = raw.resized(m_model->outputWidth(),
-                                                   m_model->outputHeight(),
-                                                   m_model->scaleMode());
+            entry->cpuImage = raw.resized(m_model->outputWidth(),
+                                          m_model->outputHeight(),
+                                          m_model->scaleMode());
             
             if (m_hardwareAccelerated) {
                 m_glContext->makeCurrent(m_surface.get());
-                m_cache[index]->glTexture = std::make_unique<QOpenGLTexture>(
-                    m_cache[index]->cpuImage.toQImage().convertToFormat(QImage::Format_RGBA8888));
-                m_cache[index]->glTexture->setMinificationFilter(QOpenGLTexture::Linear);
-                m_cache[index]->glTexture->setMagnificationFilter(QOpenGLTexture::Linear);
-                m_cache[index]->glTexture->setWrapMode(QOpenGLTexture::ClampToEdge);
+                entry->glTexture = std::make_unique<QOpenGLTexture>(
+                    entry->cpuImage.toQImage().convertToFormat(QImage::Format_RGBA8888));
+                entry->glTexture->setMinificationFilter(QOpenGLTexture::Linear);
+                entry->glTexture->setMagnificationFilter(QOpenGLTexture::Linear);
+                entry->glTexture->setWrapMode(QOpenGLTexture::ClampToEdge);
                 m_glContext->doneCurrent();
             }
         }
+        m_cache.insert(path, entry);
     }
 }
 
@@ -225,14 +220,14 @@ QImage AnimationRenderer::renderFrameQImage(int frameIndex) {
     }
 
     FrameInfo fi = m_timeline.frameInfo(frameIndex);
-    if (fi.imageIndexA < 0) {
+    if (fi.pathA.isEmpty()) {
         QImage empty(m_model->outputWidth(), m_model->outputHeight(), QImage::Format_RGBA8888);
         empty.fill(Qt::black);
         return empty;
     }
 
-    ensureCached(fi.imageIndexA);
-    if (fi.inTransition && fi.imageIndexB >= 0) ensureCached(fi.imageIndexB);
+    ensureCached(fi.pathA);
+    if (fi.inTransition && !fi.pathB.isEmpty()) ensureCached(fi.pathB);
 
     m_glContext->makeCurrent(m_surface.get());
 
@@ -245,14 +240,14 @@ QImage AnimationRenderer::renderFrameQImage(int frameIndex) {
     m_shader->bind();
 
     // Bind Texture A
-    if (m_cache[fi.imageIndexA] && m_cache[fi.imageIndexA]->glTexture) {
-        m_cache[fi.imageIndexA]->glTexture->bind(0);
+    if (m_cache.contains(fi.pathA) && m_cache[fi.pathA]->glTexture) {
+        m_cache[fi.pathA]->glTexture->bind(0);
     }
     m_shader->setUniformValue("texA", 0);
 
     // Bind Texture B
-    if (fi.inTransition && fi.imageIndexB >= 0 && m_cache[fi.imageIndexB] && m_cache[fi.imageIndexB]->glTexture) {
-        m_cache[fi.imageIndexB]->glTexture->bind(1);
+    if (fi.inTransition && !fi.pathB.isEmpty() && m_cache.contains(fi.pathB) && m_cache[fi.pathB]->glTexture) {
+        m_cache[fi.pathB]->glTexture->bind(1);
     }
     m_shader->setUniformValue("texB", 1);
 
@@ -263,11 +258,11 @@ QImage AnimationRenderer::renderFrameQImage(int frameIndex) {
     glDrawArrays(GL_TRIANGLES, 0, 3);
 
     m_shader->release();
-    if (fi.inTransition && fi.imageIndexB >= 0 && m_cache[fi.imageIndexB] && m_cache[fi.imageIndexB]->glTexture) {
-        m_cache[fi.imageIndexB]->glTexture->release(1);
+    if (fi.inTransition && !fi.pathB.isEmpty() && m_cache.contains(fi.pathB) && m_cache[fi.pathB]->glTexture) {
+        m_cache[fi.pathB]->glTexture->release(1);
     }
-    if (m_cache[fi.imageIndexA] && m_cache[fi.imageIndexA]->glTexture) {
-        m_cache[fi.imageIndexA]->glTexture->release(0);
+    if (m_cache.contains(fi.pathA) && m_cache[fi.pathA]->glTexture) {
+        m_cache[fi.pathA]->glTexture->release(0);
     }
 
     m_fbo->release();
@@ -307,10 +302,10 @@ Image AnimationRenderer::renderFrameCPU(int frameIndex) const {
     result.fill(0, 0, 0, 255); // black background
 
     FrameInfo fi = m_timeline.frameInfo(frameIndex);
-    if (fi.imageIndexA < 0) return result;
+    if (fi.pathA.isEmpty()) return result;
 
-    const_cast<AnimationRenderer*>(this)->ensureCached(fi.imageIndexA);
-    const Image& imgA = m_cache[fi.imageIndexA]->cpuImage;
+    const_cast<AnimationRenderer*>(this)->ensureCached(fi.pathA);
+    const Image& imgA = m_cache[fi.pathA]->cpuImage;
     if (imgA.isNull()) return result;
 
     if (!fi.inTransition) {
@@ -319,11 +314,11 @@ Image AnimationRenderer::renderFrameCPU(int frameIndex) const {
         TransitionType type = m_model->transitionType();
         EasingType easing   = m_model->easingType();
 
-        if (fi.imageIndexB < 0) {
+        if (fi.pathB.isEmpty()) {
             result = applyDisplayEffectCPU(imgA, 1.0f);
         } else {
-            const_cast<AnimationRenderer*>(this)->ensureCached(fi.imageIndexB);
-            const Image& imgB = m_cache[fi.imageIndexB]->cpuImage;
+            const_cast<AnimationRenderer*>(this)->ensureCached(fi.pathB);
+            const Image& imgB = m_cache[fi.pathB]->cpuImage;
 
             if (imgB.isNull()) {
                 result = applyDisplayEffectCPU(imgA, 1.0f);

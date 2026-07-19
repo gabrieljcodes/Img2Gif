@@ -7,14 +7,12 @@
 
 // ── stb implementations (compiled once here) ─────────────────────────────────
 #define STB_IMAGE_IMPLEMENTATION
-#define STBI_ONLY_PNG
-#define STBI_ONLY_JPEG
-#define STBI_ONLY_BMP
-#define STBI_ONLY_TGA
 #include "stb_image.h"
 
 #define STB_IMAGE_RESIZE_IMPLEMENTATION
 #include "stb_image_resize2.h"
+
+#include <QImage>
 
 namespace Img2Gif {
 
@@ -35,7 +33,14 @@ Image Image::fromFile(const QString& path) {
     std::string stdPath = path.toStdString();
     uint8_t* raw = stbi_load(stdPath.c_str(), &w, &h, &channels, 4); // force RGBA
     if (!raw) {
-        return Image();  // null image
+        // Fallback to QImage for formats stb_image doesn't support (e.g. GIF, WebP)
+        QImage qimg(path);
+        if (qimg.isNull()) return Image();
+        
+        qimg = qimg.convertToFormat(QImage::Format_RGBA8888);
+        Image img(qimg.width(), qimg.height());
+        std::memcpy(img.m_pixels.data(), qimg.constBits(), img.byteCount());
+        return img;
     }
 
     Image img(w, h);

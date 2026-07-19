@@ -56,20 +56,26 @@ void ImageListPanel::setupUI() {
 void ImageListPanel::refresh() {
     m_listWidget->clear();
 
-    const auto& paths = m_model->imagePaths();
+    const auto& items = m_model->items();
 
     // Remove stale cache entries
     QHash<QString, QIcon> newCache;
 
-    for (int i = 0; i < paths.size(); ++i) {
-        QFileInfo fi(paths[i]);
+    for (int i = 0; i < items.size(); ++i) {
+        const auto& itemData = items[i];
+        QString path = itemData.originalPath;
+        QFileInfo fi(path);
         QIcon icon;
 
-        if (m_thumbnailCache.contains(paths[i])) {
-            icon = m_thumbnailCache[paths[i]];
+        if (m_thumbnailCache.contains(path)) {
+            icon = m_thumbnailCache[path];
         } else {
+            QString thumbPath = path;
+            if (itemData.isAnimation && !itemData.extractedFramePaths.isEmpty()) {
+                thumbPath = itemData.extractedFramePaths.first();
+            }
             // Load thumbnail using our own Image loader to ensure formats work
-            Image img = Image::fromFile(paths[i]);
+            Image img = Image::fromFile(thumbPath);
             QPixmap thumb;
             if (img.isNull()) {
                 thumb = QPixmap(120, 120);
@@ -98,10 +104,10 @@ void ImageListPanel::refresh() {
             icon = QIcon(thumb);
         }
         
-        newCache.insert(paths[i], icon);
+        newCache.insert(path, icon);
 
         auto* item = new QListWidgetItem(icon, fi.fileName());
-        item->setToolTip(paths[i]);
+        item->setToolTip(path);
         m_listWidget->addItem(item);
     }
     

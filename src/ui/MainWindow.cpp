@@ -31,7 +31,7 @@ MainWindow::MainWindow(QWidget* parent)
 
     // Connect model changes to status bar update
     connect(m_model, &ProjectModel::imagesChanged, this, [this]() {
-        int count = m_model->imagePaths().size();
+        int count = m_model->itemCount();
         statusBar()->showMessage(
             count > 0
                 ? QString("%1 images loaded").arg(count)
@@ -138,7 +138,7 @@ void MainWindow::openFolder() {
 }
 
 void MainWindow::startExport() {
-    if (m_model->imagePaths().isEmpty()) {
+    if (m_model->itemCount() == 0) {
         QMessageBox::warning(this, "No Images",
                              "Please open a folder with images first.");
         return;
@@ -196,8 +196,8 @@ void MainWindow::startExport() {
 
 void MainWindow::openFiles() {
     QStringList files = QFileDialog::getOpenFileNames(
-        this, "Select Images", QString(),
-        "Images (*.png *.jpg *.jpeg *.bmp *.tga);;All Files (*.*)"
+        this, "Select Images/Video", QString(),
+        "Media (*.png *.jpg *.jpeg *.bmp *.tga *.gif *.webp *.mp4 *.avi *.mkv *.mov *.webm);;All Files (*.*)"
     );
     if (!files.isEmpty()) {
         m_model->addFiles(files);

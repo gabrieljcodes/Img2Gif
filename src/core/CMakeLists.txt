@@ -6,6 +6,7 @@ add_library(Img2GifCore STATIC
     Image.cpp
     ProjectModel.cpp
     Timeline.cpp
+    MediaExtractor.cpp
 )
 
 target_include_directories(Img2GifCore PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")

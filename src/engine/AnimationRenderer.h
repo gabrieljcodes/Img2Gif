@@ -56,8 +56,8 @@ private:
     /// GPU Rendering paths
     bool initGL();
 
-    /// Load and cache a source image at the given index
-    void ensureCached(int index);
+    /// Load and cache a source image at the given path
+    void ensureCached(const QString& path);
 
     ProjectModel* m_model;
     Timeline      m_timeline;
@@ -74,7 +74,7 @@ private:
         Image cpuImage;
         std::unique_ptr<QOpenGLTexture> glTexture;
     };
-    std::vector<std::unique_ptr<CacheEntry>> m_cache;
+    QHash<QString, std::shared_ptr<CacheEntry>> m_cache;
 };
 
 } // namespace Img2Gif

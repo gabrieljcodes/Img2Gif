@@ -11,28 +11,47 @@ void Timeline::rebuild(const ProjectModel& model) {
     m_fps  = model.fps();
     m_loop = model.loop();
 
-    const int imageCount = model.imagePaths().size();
-    if (imageCount == 0) return;
+    const auto& items = model.items();
+    if (items.isEmpty()) return;
 
     const int displayFrames    = std::max(1, static_cast<int>(
         std::round(model.durationPerImage() * m_fps)));
     const int transitionFrames = std::max(0, static_cast<int>(
         std::round(model.transitionDuration() * m_fps)));
 
-    // For seamless looping, the last image transitions back to the first.
-    // For non-looping, no transition after the last image.
-    const int transitionCount = m_loop ? imageCount : (imageCount - 1);
-
     int frame = 0;
-    for (int i = 0; i < imageCount; ++i) {
-        Segment seg;
-        seg.imageIndex      = i;
-        seg.startFrame      = frame;
-        seg.displayFrames   = displayFrames;
-        seg.transitionFrames = (i < transitionCount) ? transitionFrames : 0;
+    for (int i = 0; i < items.size(); ++i) {
+        const auto& item = items[i];
+        bool isLastItem = (i == items.size() - 1);
+        int localTrans = (isLastItem && !m_loop) ? 0 : transitionFrames;
 
-        m_segments.push_back(seg);
-        frame += displayFrames + seg.transitionFrames;
+        if (item.isAnimation && !item.extractedFramePaths.isEmpty()) {
+            for (int j = 0; j < item.extractedFramePaths.size(); ++j) {
+                Segment seg;
+                seg.path = item.extractedFramePaths[j];
+                seg.startFrame = frame;
+                seg.displayFrames = 1;
+                
+                // Only the last frame gets the outgoing transition
+                if (j == item.extractedFramePaths.size() - 1) {
+                    seg.transitionFrames = localTrans;
+                } else {
+                    seg.transitionFrames = 0;
+                }
+                
+                m_segments.push_back(seg);
+                frame += seg.displayFrames + seg.transitionFrames;
+            }
+        } else {
+            Segment seg;
+            seg.path = item.extractedFramePaths.isEmpty() ? item.originalPath : item.extractedFramePaths.first();
+            seg.startFrame = frame;
+            seg.displayFrames = displayFrames;
+            seg.transitionFrames = localTrans;
+            
+            m_segments.push_back(seg);
+            frame += seg.displayFrames + seg.transitionFrames;
+        }
     }
 
     m_totalFrames = frame;
@@ -59,7 +78,7 @@ FrameInfo Timeline::frameInfo(int frameIndex) const {
         int segEnd = seg.startFrame + seg.displayFrames + seg.transitionFrames;
 
         if (frameIndex < segEnd || i == m_segments.size() - 1) {
-            info.imageIndexA = seg.imageIndex;
+            info.pathA = seg.path;
             
             // Calculate progress for A
             int incomingTransA = 0;
@@ -85,7 +104,7 @@ FrameInfo Timeline::frameInfo(int frameIndex) const {
 
                 // Next image index (wrap around for loop)
                 int nextIdx = static_cast<int>((i + 1) % m_segments.size());
-                info.imageIndexB = m_segments[nextIdx].imageIndex;
+                info.pathB = m_segments[nextIdx].path;
                 
                 // Calculate progress for B
                 const auto& nextSeg = m_segments[nextIdx];

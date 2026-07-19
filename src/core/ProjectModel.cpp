@@ -5,12 +5,21 @@
 #include <QSettings>
 #include <algorithm>
 
+#include "MediaExtractor.h"
+#include <QCoreApplication>
+#include <QGuiApplication>
+
 namespace Img2Gif {
 
 ProjectModel::ProjectModel(QObject* parent)
     : QObject(parent)
 {
     loadSettings();
+    m_sessionTempDir = QDir::tempPath() + "/Img2Gif_" + QString::number(QCoreApplication::applicationPid());
+}
+
+ProjectModel::~ProjectModel() {
+    QDir(m_sessionTempDir).removeRecursively();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -20,25 +29,46 @@ ProjectModel::ProjectModel(QObject* parent)
 bool ProjectModel::isSupportedImage(const QString& path) {
     QFileInfo fi(path);
     QString ext = fi.suffix().toLower();
-    return ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" || ext == "tga";
+    return ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "bmp" || ext == "tga" ||
+           MediaExtractor::isVideo(path) || MediaExtractor::isGifOrWebp(path);
 }
 
 void ProjectModel::addFiles(const QStringList& filePaths) {
     bool added = false;
-    for (const auto& path : filePaths) {
+    for (int i = 0; i < filePaths.size(); ++i) {
+        const auto& path = filePaths[i];
         if (isSupportedImage(path)) {
-            m_imagePaths.append(path);
+            TimelineItem item;
+            item.originalPath = path;
+            item.isAnimation = MediaExtractor::isVideo(path) || MediaExtractor::isGifOrWebp(path);
+            
+            emit extractProgress(i, filePaths.size());
+            QCoreApplication::processEvents();
+
+            if (item.isAnimation) {
+                static int extractCounter = 0;
+                QString subDir = m_sessionTempDir + "/" + QFileInfo(path).baseName() + "_" + QString::number(++extractCounter);
+                item.extractedFramePaths = MediaExtractor::extractFrames(path, subDir, m_fps);
+            } else {
+                item.extractedFramePaths.append(path);
+            }
+
+            m_items.append(item);
             added = true;
         }
     }
+    
+    emit extractProgress(filePaths.size(), filePaths.size()); // hide progress
+
     if (added) {
         emit imagesChanged();
     }
 }
 
 void ProjectModel::clearAll() {
-    if (m_imagePaths.isEmpty()) return;
-    m_imagePaths.clear();
+    if (m_items.isEmpty()) return;
+    m_items.clear();
+    QDir(m_sessionTempDir).removeRecursively(); // cleanup temp files
     emit imagesChanged();
 }
 
@@ -47,39 +77,48 @@ void ProjectModel::loadFolder(const QString& folderPath) {
     if (!dir.exists()) return;
 
     static const QStringList filters = {
-        "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tga",
-        "*.PNG", "*.JPG", "*.JPEG", "*.BMP", "*.TGA",
+        "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.tga", "*.gif", "*.webp", "*.mp4", "*.avi", "*.mkv", "*.mov", "*.webm"
     };
 
     QFileInfoList entries = dir.entryInfoList(filters, QDir::Files, QDir::Name);
 
-    m_imagePaths.clear();
-    m_imagePaths.reserve(entries.size());
+    QStringList paths;
     for (const auto& fi : entries) {
-        m_imagePaths.append(fi.absoluteFilePath());
+        paths.append(fi.absoluteFilePath());
     }
 
-    // Natural sort: ensure "img2" comes before "img10"
-    std::sort(m_imagePaths.begin(), m_imagePaths.end(),
+    std::sort(paths.begin(), paths.end(),
               [](const QString& a, const QString& b) {
                   return QFileInfo(a).fileName()
                          .compare(QFileInfo(b).fileName(), Qt::CaseInsensitive) < 0;
               });
 
-    emit imagesChanged();
+    addFiles(paths);
 }
 
 void ProjectModel::moveImage(int from, int to) {
-    if (from < 0 || from >= m_imagePaths.size()) return;
-    if (to   < 0 || to   >= m_imagePaths.size()) return;
-    m_imagePaths.move(from, to);
+    if (from < 0 || from >= m_items.size()) return;
+    if (to   < 0 || to   >= m_items.size()) return;
+    m_items.move(from, to);
     emit imagesChanged();
 }
 
 void ProjectModel::removeImage(int index) {
-    if (index < 0 || index >= m_imagePaths.size()) return;
-    m_imagePaths.removeAt(index);
+    if (index < 0 || index >= m_items.size()) return;
+    m_items.removeAt(index);
     emit imagesChanged();
+}
+
+QStringList ProjectModel::flatImagePaths() const {
+    QStringList paths;
+    for (const auto& item : m_items) {
+        if (item.extractedFramePaths.isEmpty()) {
+            paths.append(item.originalPath); // Fallback
+        } else {
+            paths.append(item.extractedFramePaths);
+        }
+    }
+    return paths;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

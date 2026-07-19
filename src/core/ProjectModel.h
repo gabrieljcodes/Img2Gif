@@ -31,6 +31,12 @@ enum class TransitionType {
     Rotation,
 };
 
+struct TimelineItem {
+    QString originalPath;
+    bool isAnimation;
+    QStringList extractedFramePaths; // Cached frames for playback/export
+};
+
 /// Central data model that holds all project state.
 /// Emits signals when data changes so the UI can react.
 class ProjectModel : public QObject {
@@ -38,6 +44,7 @@ class ProjectModel : public QObject {
 
 public:
     explicit ProjectModel(QObject* parent = nullptr);
+    ~ProjectModel();
 
     // ── Image list ─────────────────────────────────────────────────────
 
@@ -53,8 +60,9 @@ public:
     /// Check if a file is a supported image type.
     static bool isSupportedImage(const QString& path);
 
-    /// The ordered list of absolute file paths.
-    const QStringList& imagePaths() const { return m_imagePaths; }
+    const QList<TimelineItem>& items() const { return m_items; }
+    int itemCount() const { return m_items.size(); }
+    QStringList flatImagePaths() const; // Returns all frames flattened
 
     /// Move an image from index `from` to index `to`.
     void moveImage(int from, int to);
@@ -99,12 +107,14 @@ public:
 signals:
     void imagesChanged();
     void settingsChanged();
+    void extractProgress(int current, int total); // For UI progress bar
 
 private:
     void loadSettings();
     void saveSettings();
 
-    QStringList    m_imagePaths;
+    QList<TimelineItem> m_items;
+    QString m_sessionTempDir;
 
     int            m_fps                = 15;
     float          m_durationPerImage   = 2.0f;   // seconds
