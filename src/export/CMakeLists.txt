@@ -14,9 +14,8 @@ target_include_directories(Img2GifExport PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 target_link_libraries(Img2GifExport
     PUBLIC  Img2GifCore Img2GifEngine Qt6::Core
-    PRIVATE cgif
+    PRIVATE gifski
             WebP::webp
             WebP::libwebpmux
             PNG::PNG
-            imagequant
 )

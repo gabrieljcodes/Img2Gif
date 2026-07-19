@@ -4,29 +4,27 @@
 add_library(stb INTERFACE)
 target_include_directories(stb INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/stb")
 
-# cgif (compiled as static C library)
-add_library(cgif STATIC
-    cgif/src/cgif.c
-    cgif/src/cgif_raw.c
-    cgif/src/cgif_rgb.c
-)
-target_include_directories(cgif PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/cgif/inc")
+# ── Corrosion (Rust-CMake integration) ────────────────────────────────────
+include(FetchContent)
 
-# ── libimagequant ──────────────────────────────────────────────────────────
-add_library(imagequant STATIC
-    libimagequant/blur.c
-    libimagequant/kmeans.c
-    libimagequant/libimagequant.c
-    libimagequant/mediancut.c
-    libimagequant/mempool.c
-    libimagequant/nearest.c
-    libimagequant/pam.c
-    libimagequant/remap.c
+FetchContent_Declare(
+    Corrosion
+    GIT_REPOSITORY https://github.com/corrosion-rs/corrosion.git
+    GIT_TAG v0.5.0
 )
-target_include_directories(imagequant PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/libimagequant")
-# Enable C99 for libimagequant
-set_target_properties(imagequant PROPERTIES C_STANDARD 99)
-set_target_properties(cgif PROPERTIES
-    C_STANDARD   99
-    POSITION_INDEPENDENT_CODE ON
+FetchContent_MakeAvailable(Corrosion)
+
+# ── gifski ────────────────────────────────────────────────────────────────
+FetchContent_Declare(
+    gifski
+    GIT_REPOSITORY https://github.com/ImageOptim/gifski.git
+    GIT_TAG 1.34.0
 )
+FetchContent_MakeAvailable(gifski)
+
+corrosion_import_crate(
+    MANIFEST_PATH ${gifski_SOURCE_DIR}/Cargo.toml
+)
+
+# Allow linking against the C API header
+target_include_directories(gifski INTERFACE "${gifski_SOURCE_DIR}")
