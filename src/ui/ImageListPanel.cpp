@@ -30,8 +30,8 @@ void ImageListPanel::setupUI() {
     layout->addWidget(titleLabel);
 
     m_listWidget = new QListWidget;
-    m_listWidget->setIconSize(QSize(64, 64));
-    m_listWidget->setSpacing(2);
+    m_listWidget->setIconSize(QSize(120, 120));
+    m_listWidget->setSpacing(4);
     m_listWidget->setDragDropMode(QAbstractItemView::InternalMove);
     m_listWidget->setDefaultDropAction(Qt::MoveAction);
     m_listWidget->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -72,10 +72,28 @@ void ImageListPanel::refresh() {
             Image img = Image::fromFile(paths[i]);
             QPixmap thumb;
             if (img.isNull()) {
-                thumb = QPixmap(64, 64);
+                thumb = QPixmap(120, 120);
                 thumb.fill(Qt::darkGray);
             } else {
-                thumb = QPixmap::fromImage(img.resized(64, 64).toQImage().copy());
+                int w = img.width();
+                int h = img.height();
+                int maxDim = 120;
+                if (w > 0 && h > 0) {
+                    if (w > h) {
+                        h = std::max(1, h * maxDim / w);
+                        w = maxDim;
+                    } else {
+                        w = std::max(1, w * maxDim / h);
+                        h = maxDim;
+                    }
+                } else {
+                    w = maxDim; h = maxDim;
+                }
+                
+                // resized() to exact scaled dimensions, then convert
+                // ImageScaleMode::Stretch (default/value 0 usually) is safe because w/h matches aspect ratio
+                QImage qimg = img.resized(w, h).toQImage().copy();
+                thumb = QPixmap::fromImage(qimg);
             }
             icon = QIcon(thumb);
         }

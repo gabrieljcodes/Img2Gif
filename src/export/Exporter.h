@@ -14,8 +14,9 @@ struct ExportSettings {
     int   fps          = 15;
     int   width        = 640;
     int   height       = 480;
-    bool  loop         = true;
+    bool  loop         = true; // If true, animation loops infinitely
     int   gifQuality   = 80;   // 0–100, only used by GIF exporter
+    int   webpQuality  = 80;   // 0–100, only used by WebP exporter
 };
 
 /// Abstract base class for format-specific exporters.

@@ -45,6 +45,11 @@ private:
     QSlider*        m_gifQualitySlider;
     QLabel*         m_gifQualityLabel;
     QWidget*        m_gifQualityGroup;
+
+    QSlider*        m_webpQualitySlider;
+    QLabel*         m_webpQualityLabel;
+    QWidget*        m_webpQualityGroup;
+
     QPushButton*    m_exportButton;
 };
 

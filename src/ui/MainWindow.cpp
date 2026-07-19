@@ -60,6 +60,14 @@ void MainWindow::setupMenuBar() {
 
     fileMenu->addSeparator();
 
+    auto* importAction = fileMenu->addAction("Import Config...");
+    connect(importAction, &QAction::triggered, this, &MainWindow::importConfig);
+
+    auto* exportConfigAction = fileMenu->addAction("Export Config...");
+    connect(exportConfigAction, &QAction::triggered, this, &MainWindow::exportConfig);
+
+    fileMenu->addSeparator();
+
     auto* exportAction = fileMenu->addAction("&Export...");
     exportAction->setShortcut(QKeySequence("Ctrl+E"));
     connect(exportAction, &QAction::triggered, this, &MainWindow::startExport);
@@ -77,7 +85,8 @@ void MainWindow::setupMenuBar() {
             "<h3>Img2Gif v1.0</h3>"
             "<p>A modern animation creator that converts image sequences "
             "into GIF, Animated WebP, and APNG files.</p>"
-            "<p>Built with Qt 6, libimagequant, cgif, and libwebp.</p>"
+            "<p>Built with Qt 6, gifski, and libwebp.</p>"
+            "<p>Created by: Bakalhau</p>"
         );
     });
 }
@@ -126,15 +135,6 @@ void MainWindow::openFolder() {
     if (dir.isEmpty()) return;
 
     m_model->loadFolder(dir);
-
-    // Auto-detect resolution from first image
-    if (!m_model->imagePaths().isEmpty()) {
-        QImage first(m_model->imagePaths().first());
-        if (!first.isNull()) {
-            m_model->setOutputWidth(first.width());
-            m_model->setOutputHeight(first.height());
-        }
-    }
 }
 
 void MainWindow::startExport() {
@@ -200,21 +200,29 @@ void MainWindow::openFiles() {
         "Images (*.png *.jpg *.jpeg *.bmp *.tga);;All Files (*.*)"
     );
     if (!files.isEmpty()) {
-        int previousCount = m_model->imagePaths().size();
         m_model->addFiles(files);
-        
-        if (previousCount == 0 && !m_model->imagePaths().isEmpty()) {
-            QImage first(m_model->imagePaths().first());
-            if (!first.isNull()) {
-                m_model->setOutputWidth(first.width());
-                m_model->setOutputHeight(first.height());
-            }
-        }
     }
 }
 
 void MainWindow::closeAll() {
     m_model->clearAll();
+}
+
+void MainWindow::importConfig() {
+    QString path = QFileDialog::getOpenFileName(this, "Import Config", QString(), "INI Files (*.ini);;All Files (*.*)");
+    if (!path.isEmpty()) {
+        m_model->importSettings(path);
+    }
+}
+
+void MainWindow::exportConfig() {
+    QString path = QFileDialog::getSaveFileName(this, "Export Config", "config.ini", "INI Files (*.ini)");
+    if (!path.isEmpty()) {
+        if (!path.endsWith(".ini", Qt::CaseInsensitive)) {
+            path += ".ini";
+        }
+        m_model->exportSettings(path);
+    }
 }
 
 void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
@@ -246,16 +254,7 @@ void MainWindow::dropEvent(QDropEvent* event) {
         }
         
         if (!filesToAdd.isEmpty()) {
-            int previousCount = m_model->imagePaths().size();
             m_model->addFiles(filesToAdd);
-            
-            if (previousCount == 0 && !m_model->imagePaths().isEmpty()) {
-                QImage first(m_model->imagePaths().first());
-                if (!first.isNull()) {
-                    m_model->setOutputWidth(first.width());
-                    m_model->setOutputHeight(first.height());
-                }
-            }
         }
         event->acceptProposedAction();
     }

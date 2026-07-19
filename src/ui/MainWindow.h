@@ -22,6 +22,8 @@ private slots:
     void openFolder();
     void openFiles();
     void closeAll();
+    void importConfig();
+    void exportConfig();
     void startExport();
 
 protected:

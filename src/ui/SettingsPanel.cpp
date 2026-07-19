@@ -227,6 +227,36 @@ void SettingsPanel::setupUI() {
     gifQLayout->addWidget(gifGroup);
     layout->addWidget(m_gifQualityGroup);
 
+    // ── WebP Quality ──────────────────────────────────────────────────────
+    m_webpQualityGroup = new QWidget;
+    auto* webpQLayout = new QVBoxLayout(m_webpQualityGroup);
+    webpQLayout->setContentsMargins(0, 0, 0, 0);
+    webpQLayout->setSpacing(4);
+
+    auto* webpGroup = new QGroupBox("WebP Quality");
+    auto* webpInnerLayout = new QVBoxLayout(webpGroup);
+
+    {
+        auto* row = new QHBoxLayout;
+        m_webpQualitySlider = new QSlider(Qt::Horizontal);
+        m_webpQualitySlider->setRange(0, 100);
+        row->addWidget(m_webpQualitySlider);
+
+        m_webpQualityLabel = new QLabel("80");
+        m_webpQualityLabel->setFixedWidth(30);
+        m_webpQualityLabel->setAlignment(Qt::AlignCenter);
+        row->addWidget(m_webpQualityLabel);
+
+        webpInnerLayout->addLayout(row);
+    }
+
+    auto* webpQualityHint = new QLabel("Higher = better quality, 100 = lossless");
+    webpQualityHint->setStyleSheet("color: #646473; font-size: 11px;");
+    webpInnerLayout->addWidget(webpQualityHint);
+
+    webpQLayout->addWidget(webpGroup);
+    layout->addWidget(m_webpQualityGroup);
+
     // ── Spacer ───────────────────────────────────────────────────────────
     layout->addStretch(1);
 
@@ -251,6 +281,8 @@ void SettingsPanel::syncFromModel() {
     m_loopCheckBox->setChecked(m_model->loop());
     m_gifQualitySlider->setValue(m_model->gifQuality());
     m_gifQualityLabel->setText(QString::number(m_model->gifQuality()));
+    m_webpQualitySlider->setValue(m_model->webpQuality());
+    m_webpQualityLabel->setText(QString::number(m_model->webpQuality()));
 
     // Set combo box to matching index
     for (int i = 0; i < m_formatComboBox->count(); ++i) {
@@ -280,6 +312,7 @@ void SettingsPanel::syncFromModel() {
 
     // Show GIF quality only when format is GIF
     m_gifQualityGroup->setVisible(m_model->outputFormat() == OutputFormat::GIF);
+    m_webpQualityGroup->setVisible(m_model->outputFormat() == OutputFormat::WebP);
 }
 
 void SettingsPanel::connectSignals() {
@@ -309,6 +342,7 @@ void SettingsPanel::connectSignals() {
                 auto format = static_cast<OutputFormat>(m_formatComboBox->itemData(idx).toInt());
                 m_model->setOutputFormat(format);
                 m_gifQualityGroup->setVisible(format == OutputFormat::GIF);
+                m_webpQualityGroup->setVisible(format == OutputFormat::WebP);
             });
 
     connect(m_transitionComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -333,6 +367,12 @@ void SettingsPanel::connectSignals() {
             this, [this](int val) {
                 m_model->setGifQuality(val);
                 m_gifQualityLabel->setText(QString::number(val));
+            });
+
+    connect(m_webpQualitySlider, &QSlider::valueChanged,
+            this, [this](int val) {
+                m_model->setWebpQuality(val);
+                m_webpQualityLabel->setText(QString::number(val));
             });
 
     connect(m_exportButton, &QPushButton::clicked,

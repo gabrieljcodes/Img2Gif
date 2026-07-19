@@ -75,6 +75,9 @@ public:
     EasingType     easingType()      const { return m_easingType; }
     bool  loop()               const { return m_loop; }
     int   gifQuality()         const { return m_gifQuality; }
+
+    int   webpQuality()        const { return m_webpQuality; }
+    void setWebpQuality(int v);
     ImageScaleMode scaleMode() const { return m_scaleMode; }
 
     void setFps(int v);
@@ -90,25 +93,32 @@ public:
     void setGifQuality(int v);
     void setScaleMode(ImageScaleMode v);
 
+    void importSettings(const QString& path);
+    void exportSettings(const QString& path);
+
 signals:
     void imagesChanged();
     void settingsChanged();
 
 private:
+    void loadSettings();
+    void saveSettings();
+
     QStringList    m_imagePaths;
 
     int            m_fps                = 15;
     float          m_durationPerImage   = 2.0f;   // seconds
     float          m_transitionDuration = 0.5f;   // seconds
-    int            m_outputWidth        = 640;
-    int            m_outputHeight       = 480;
+    int            m_outputWidth        = 410;
+    int            m_outputHeight       = 640;
     bool           m_lockAspectRatio    = true;
     OutputFormat   m_outputFormat       = OutputFormat::GIF;
     TransitionType m_transitionType     = TransitionType::Crossfade;
     EasingType     m_easingType         = EasingType::EaseInOut;
     bool           m_loop              = true;
     int            m_gifQuality        = 80;       // 0–100
-    ImageScaleMode m_scaleMode         = ImageScaleMode::Stretch;
+    int            m_webpQuality       = 80;       // 0–100
+    ImageScaleMode m_scaleMode         = ImageScaleMode::Crop;
 };
 
 } // namespace Img2Gif

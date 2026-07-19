@@ -46,11 +46,11 @@ bool WebPExporter::exportAnimation(const std::vector<Image>& frames,
             stride = frame.stride();
         }
 
-        // Configure for lossless encoding
+        // Configure encoding (lossless only if quality is 100)
         WebPConfig config;
         WebPConfigInit(&config);
-        config.lossless = 1;
-        config.quality  = 75.0f; // for lossless, this affects compression effort
+        config.lossless = (settings.webpQuality == 100) ? 1 : 0;
+        config.quality  = static_cast<float>(settings.webpQuality);
 
         // Create WebP picture from RGBA data
         WebPPicture pic;

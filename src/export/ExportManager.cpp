@@ -44,6 +44,7 @@ void ExportManager::startExport(ProjectModel* model, const QString& outputPath) 
     settings.height     = model->outputHeight();
     settings.loop       = model->loop();
     settings.gifQuality = model->gifQuality();
+    settings.webpQuality = model->webpQuality();
 
     OutputFormat format = model->outputFormat();
 
