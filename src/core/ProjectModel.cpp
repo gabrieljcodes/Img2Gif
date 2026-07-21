@@ -109,13 +109,25 @@ void ProjectModel::removeImage(int index) {
     emit imagesChanged();
 }
 
+void ProjectModel::setItemLoopCount(int index, int loops) {
+    if (index < 0 || index >= m_items.size()) return;
+    if (m_items[index].loopCount == loops) return;
+    m_items[index].loopCount = std::max(1, loops);
+    emit imagesChanged();
+}
+
 QStringList ProjectModel::flatImagePaths() const {
     QStringList paths;
     for (const auto& item : m_items) {
+        int loops = std::max(1, item.loopCount);
         if (item.extractedFramePaths.isEmpty()) {
-            paths.append(item.originalPath); // Fallback
+            for (int i = 0; i < loops; ++i) {
+                paths.append(item.originalPath); // Fallback
+            }
         } else {
-            paths.append(item.extractedFramePaths);
+            for (int i = 0; i < loops; ++i) {
+                paths.append(item.extractedFramePaths);
+            }
         }
     }
     return paths;

@@ -5,6 +5,7 @@
 #include <QWidget>
 #include <QListWidget>
 #include <QHash>
+#include <QSpinBox>
 
 namespace Img2Gif {
 
@@ -23,12 +24,16 @@ signals:
 
 private:
     void setupUI();
-    void onSelectionChanged();
+    void onSelectionChanged(int row);
     void onContextMenu(const QPoint& pos);
 
     ProjectModel* m_model;
     QListWidget*  m_listWidget;
     QHash<QString, QIcon> m_thumbnailCache;
+
+    QWidget* m_itemPropsPanel;
+    QSpinBox* m_loopSpinBox;
+    int m_selectedIndex = -1;
 };
 
 } // namespace Img2Gif

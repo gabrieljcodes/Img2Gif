@@ -5,9 +5,10 @@
 #include <QLabel>
 #include <QFileInfo>
 #include <QMenu>
-#include <QAction>
 #include <QPixmap>
 #include <QIcon>
+#include <QHBoxLayout>
+#include <QSpinBox>
 
 namespace Img2Gif {
 
@@ -38,7 +39,7 @@ void ImageListPanel::setupUI() {
     m_listWidget->setMinimumWidth(180);
 
     connect(m_listWidget, &QListWidget::currentRowChanged,
-            this, [this](int row) { emit imageSelected(row); });
+            this, &ImageListPanel::onSelectionChanged);
 
     connect(m_listWidget, &QListWidget::customContextMenuRequested,
             this, &ImageListPanel::onContextMenu);
@@ -50,10 +51,30 @@ void ImageListPanel::setupUI() {
             });
 
     layout->addWidget(m_listWidget, 1);
+
+    m_itemPropsPanel = new QWidget;
+    auto* propsLayout = new QHBoxLayout(m_itemPropsPanel);
+    propsLayout->setContentsMargins(4, 4, 4, 4);
+    propsLayout->addWidget(new QLabel("Loops:"));
+    m_loopSpinBox = new QSpinBox;
+    m_loopSpinBox->setRange(1, 999);
+    propsLayout->addWidget(m_loopSpinBox);
+    propsLayout->addStretch(1);
+    
+    connect(m_loopSpinBox, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int val) {
+        if (m_selectedIndex >= 0 && m_selectedIndex < m_model->itemCount()) {
+            m_model->setItemLoopCount(m_selectedIndex, val);
+        }
+    });
+    
+    layout->addWidget(m_itemPropsPanel);
+    m_itemPropsPanel->hide();
+
     setFixedWidth(220);
 }
 
 void ImageListPanel::refresh() {
+    int oldRow = m_listWidget->currentRow();
     m_listWidget->clear();
 
     const auto& items = m_model->items();
@@ -112,6 +133,27 @@ void ImageListPanel::refresh() {
     }
     
     m_thumbnailCache = std::move(newCache);
+    
+    if (oldRow >= 0 && oldRow < m_listWidget->count()) {
+        m_listWidget->setCurrentRow(oldRow);
+    }
+}
+
+void ImageListPanel::onSelectionChanged(int row) {
+    m_selectedIndex = row;
+    emit imageSelected(row);
+
+    if (row >= 0 && row < m_model->itemCount()) {
+        const auto& item = m_model->items()[row];
+        if (item.isAnimation) {
+            m_loopSpinBox->blockSignals(true);
+            m_loopSpinBox->setValue(item.loopCount);
+            m_loopSpinBox->blockSignals(false);
+            m_itemPropsPanel->show();
+            return;
+        }
+    }
+    m_itemPropsPanel->hide();
 }
 
 void ImageListPanel::onContextMenu(const QPoint& pos) {

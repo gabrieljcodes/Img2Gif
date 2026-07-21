@@ -26,21 +26,24 @@ void Timeline::rebuild(const ProjectModel& model) {
         int localTrans = (isLastItem && !m_loop) ? 0 : transitionFrames;
 
         if (item.isAnimation && !item.extractedFramePaths.isEmpty()) {
-            for (int j = 0; j < item.extractedFramePaths.size(); ++j) {
-                Segment seg;
-                seg.path = item.extractedFramePaths[j];
-                seg.startFrame = frame;
-                seg.displayFrames = 1;
-                
-                // Only the last frame gets the outgoing transition
-                if (j == item.extractedFramePaths.size() - 1) {
-                    seg.transitionFrames = localTrans;
-                } else {
-                    seg.transitionFrames = 0;
+            int loops = std::max(1, item.loopCount);
+            for (int l = 0; l < loops; ++l) {
+                for (int j = 0; j < item.extractedFramePaths.size(); ++j) {
+                    Segment seg;
+                    seg.path = item.extractedFramePaths[j];
+                    seg.startFrame = frame;
+                    seg.displayFrames = 1;
+                    
+                    // Only the last frame of the last loop gets the outgoing transition
+                    if (l == loops - 1 && j == item.extractedFramePaths.size() - 1) {
+                        seg.transitionFrames = localTrans;
+                    } else {
+                        seg.transitionFrames = 0;
+                    }
+                    
+                    m_segments.push_back(seg);
+                    frame += seg.displayFrames + seg.transitionFrames;
                 }
-                
-                m_segments.push_back(seg);
-                frame += seg.displayFrames + seg.transitionFrames;
             }
         } else {
             Segment seg;

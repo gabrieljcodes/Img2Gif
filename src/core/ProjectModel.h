@@ -35,6 +35,7 @@ struct TimelineItem {
     QString originalPath;
     bool isAnimation;
     QStringList extractedFramePaths; // Cached frames for playback/export
+    int loopCount = 1;               // Number of times to loop this animation
 };
 
 /// Central data model that holds all project state.
@@ -69,6 +70,9 @@ public:
 
     /// Remove the image at the given index.
     void removeImage(int index);
+
+    /// Set how many times an animation item should loop.
+    void setItemLoopCount(int index, int loops);
 
     // ── Animation settings ─────────────────────────────────────────────
 
