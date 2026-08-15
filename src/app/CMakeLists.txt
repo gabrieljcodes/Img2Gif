@@ -15,3 +15,9 @@ target_link_libraries(Img2Gif PRIVATE
 set_target_properties(Img2Gif PROPERTIES
     WIN32_EXECUTABLE TRUE
 )
+
+install(TARGETS Img2Gif
+    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    BUNDLE DESTINATION .
+)
+

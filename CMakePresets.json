@@ -4,8 +4,27 @@
   "configurePresets": [
     {
       "name": "default",
-      "displayName": "Default (vcpkg)",
+      "displayName": "Release (System / Auto)",
+      "description": "Standard Release build using system packages or default environment",
       "binaryDir": "${sourceDir}/build",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "default",
+      "displayName": "Debug (System / Auto)",
+      "description": "Standard Debug build using system packages or default environment",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "vcpkg-release",
+      "displayName": "Release (vcpkg)",
+      "description": "Release build using vcpkg toolchain",
+      "binaryDir": "${sourceDir}/build-vcpkg",
       "cacheVariables": {
         "CMAKE_TOOLCHAIN_FILE": {
           "type": "FILEPATH",
@@ -15,9 +34,10 @@
       }
     },
     {
-      "name": "debug",
-      "inherits": "default",
+      "name": "vcpkg-debug",
+      "inherits": "vcpkg-release",
       "displayName": "Debug (vcpkg)",
+      "description": "Debug build using vcpkg toolchain",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
@@ -31,6 +51,14 @@
     {
       "name": "debug",
       "configurePreset": "debug"
+    },
+    {
+      "name": "vcpkg-release",
+      "configurePreset": "vcpkg-release"
+    },
+    {
+      "name": "vcpkg-debug",
+      "configurePreset": "vcpkg-debug"
     }
   ]
 }

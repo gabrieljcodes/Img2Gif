@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Img2Gif
+GenericName=Animation Creator
+Comment=Create GIF, WebP, and APNG animations from image sequences and videos
+Exec=Img2Gif %F
+Icon=img2gif
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;AudioVideo;
+MimeType=image/png;image/jpeg;image/gif;image/webp;video/mp4;video/x-msvideo;video/webm;video/x-matroska;video/quicktime;
+Keywords=GIF;WebP;APNG;Animation;Creator;Convert;Video;

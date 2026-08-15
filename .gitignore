@@ -1,7 +1,7 @@
-﻿build/
+build*/
 .vs/
 .vscode/
 out/
 CMakeUserPresets.json
 *.user
-
+*.log

@@ -4,6 +4,8 @@
 #include <QImage>
 #include <QDir>
 #include <QDebug>
+#include <QProcess>
+#include <QStandardPaths>
 #include "stb_image.h"
 
 #ifdef _WIN32
@@ -26,6 +28,52 @@ static void logExtractor(const QString& msg) {
         QTextStream out(&file);
         out << msg << "\n";
     }
+}
+
+static QStringList extractVideoWithFFmpeg(const QString& path, const QString& tempDir, int targetFps) {
+    QString ffmpegExe = QStandardPaths::findExecutable("ffmpeg");
+    if (ffmpegExe.isEmpty()) {
+        logExtractor("FFmpeg executable not found in PATH.");
+        return {};
+    }
+
+    logExtractor("Found FFmpeg: " + ffmpegExe + ", starting extraction...");
+
+    QString outPattern = tempDir + "/frame_%04d.png";
+    QStringList args;
+    args << "-y" << "-i" << path;
+
+    if (targetFps > 0) {
+        args << "-vf" << QString("fps=%1").arg(targetFps);
+    }
+
+    args << "-q:v" << "2" << outPattern;
+
+    QProcess process;
+    process.start(ffmpegExe, args);
+    bool finished = process.waitForFinished(60000);
+    if (!finished) {
+        logExtractor("FFmpeg process timed out or failed to start.");
+        process.kill();
+        return {};
+    }
+
+    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        logExtractor(QString("FFmpeg failed with exit code %1: %2")
+            .arg(process.exitCode())
+            .arg(QString::fromUtf8(process.readAllStandardError())));
+        return {};
+    }
+
+    QDir dir(tempDir);
+    QFileInfoList entries = dir.entryInfoList(QStringList() << "frame_*.png", QDir::Files, QDir::Name);
+    QStringList extracted;
+    for (const auto& fi : entries) {
+        extracted.append(fi.absoluteFilePath());
+    }
+
+    logExtractor(QString("FFmpeg extracted %1 frames from video.").arg(extracted.size()));
+    return extracted;
 }
 
 bool MediaExtractor::isVideo(const QString& path) {
@@ -122,7 +170,7 @@ QStringList MediaExtractor::extractFrames(const QString& path, const QString& te
         HRESULT hr = MFStartup(MF_VERSION);
         if (FAILED(hr)) {
             logExtractor(QString("MFStartup failed: %1").arg(hr, 0, 16));
-            return {};
+            return extractVideoWithFFmpeg(path, tempDir, targetFps);
         }
 
         IMFSourceReader* pReader = nullptr;
@@ -139,7 +187,7 @@ QStringList MediaExtractor::extractFrames(const QString& path, const QString& te
         if (FAILED(hr)) {
             logExtractor(QString("MFCreateSourceReaderFromURL failed: %1").arg(hr, 0, 16));
             MFShutdown();
-            return {};
+            return extractVideoWithFFmpeg(path, tempDir, targetFps);
         }
         logExtractor("MFCreateSourceReaderFromURL succeeded.");
 
@@ -156,7 +204,7 @@ QStringList MediaExtractor::extractFrames(const QString& path, const QString& te
         if (FAILED(hr)) {
             pReader->Release();
             MFShutdown();
-            return {};
+            return extractVideoWithFFmpeg(path, tempDir, targetFps);
         }
         logExtractor("Configured Media Type successfully.");
 
@@ -236,7 +284,18 @@ QStringList MediaExtractor::extractFrames(const QString& path, const QString& te
         logExtractor(QString("Extracted %1 frames from Video.").arg(extracted.size()));
         pReader->Release();
         MFShutdown();
-        return extracted;
+        if (!extracted.isEmpty()) {
+            return extracted;
+        }
+        return extractVideoWithFFmpeg(path, tempDir, targetFps);
+    }
+#else
+    if (isVideo(path)) {
+        logExtractor("Detected as Video on non-Windows. Using FFmpeg.");
+        QStringList videoFrames = extractVideoWithFFmpeg(path, tempDir, targetFps);
+        if (!videoFrames.isEmpty()) {
+            return videoFrames;
+        }
     }
 #endif
 
